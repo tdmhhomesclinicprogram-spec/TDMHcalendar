@@ -238,6 +238,15 @@
         const apiKey = ""; 
         let currentRequests = [];
 
+        // Mapping services to Font Awesome icons
+        const serviceIcons = {
+            'ARV Refill': 'fa-pills',
+            'Laboratory': 'fa-vial',
+            'Diagnostics': 'fa-microscope',
+            'Consultation': 'fa-user-md',
+            'Other': 'fa-ellipsis-h'
+        };
+
         function updateCalendar() {
             const month = parseInt(document.getElementById('monthFilter').value);
             const year = parseInt(document.getElementById('yearFilter').value);
@@ -278,10 +287,19 @@
             const approved = currentRequests.filter(r => r.date === dateKey && r.status === 'Approved');
             approved.forEach(req => {
                 const ev = document.createElement('div');
-                ev.className = "text-[9px] p-1.5 event-confirmed font-bold truncate flex flex-col gap-0.5 leading-tight";
+                ev.className = "text-[9px] p-1.5 event-confirmed font-bold truncate flex flex-col gap-0.5 leading-tight shadow-sm";
+                
+                // Create icon group for services
+                const iconsHtml = req.services.map(s => `<i class="fas ${serviceIcons[s] || 'fa-notes-medical'}"></i>`).join(' ');
+
                 ev.innerHTML = `
-                    <div class="flex items-center gap-1"><i class="fas fa-check-circle text-[8px]"></i> ${req.services.length} Service(s)</div>
-                    <div class="opacity-80 italic">${req.time}</div>
+                    <div class="flex items-center gap-1.5 overflow-hidden">
+                        <div class="flex gap-1 opacity-90">${iconsHtml}</div>
+                        <span class="truncate">${req.services.length} Service(s)</span>
+                    </div>
+                    <div class="opacity-80 italic flex items-center gap-1">
+                        <i class="far fa-clock text-[7px]"></i> ${req.time}
+                    </div>
                 `;
                 container.appendChild(ev);
             });
@@ -342,7 +360,11 @@
                             <span class="text-[10px] text-slate-500">${req.date}</span>
                         </div>
                         <div class="flex flex-wrap gap-1 mb-3">
-                            ${req.services.map(s => `<span class="bg-slate-700 text-slate-200 text-[10px] px-2 py-0.5 rounded">${s}</span>`).join('')}
+                            ${req.services.map(s => `
+                                <span class="bg-slate-700 text-slate-200 text-[10px] px-2 py-0.5 rounded flex items-center gap-1">
+                                    <i class="fas ${serviceIcons[s] || 'fa-notes-medical'} text-[8px]"></i> ${s}
+                                </span>
+                            `).join('')}
                         </div>
                         <div class="p-3 bg-slate-900 rounded-lg mb-4 text-xs text-slate-300 border-l-2 border-blue-500">
                             <span class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Patient Note:</span>
