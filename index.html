@@ -20,32 +20,30 @@
         }
 
         .calendar-day {
-            min-height: 100px;
+            min-height: 120px;
             transition: all 0.2s;
+            border-right: 1px solid #e2e8f0;
+            border-bottom: 1px solid #e2e8f0;
         }
 
         .calendar-day:hover {
             background-color: #f1f5f9;
         }
 
-        .event-arv { background-color: #dcfce7; border-left: 4px solid #16a34a; color: #166534; }
-        .event-lab { background-color: #e0f2fe; border-left: 4px solid #0284c7; color: #075985; }
-        .event-doc { background-color: #fef3c7; border-left: 4px solid #d97706; color: #92400e; }
-
-        .modal-overlay {
-            background-color: rgba(0, 0, 0, 0.5);
-            backdrop-filter: blur(4px);
-        }
+        .event-arv { background-color: #dcfce7; border-left: 3px solid #16a34a; color: #166534; }
+        .event-lab { background-color: #e0f2fe; border-left: 3px solid #0284c7; color: #075985; }
+        .event-doc { background-color: #fef3c7; border-left: 3px solid #d97706; color: #92400e; }
+        .event-confirmed { background-color: #4f46e5; color: white; border-radius: 4px; }
 
         .ai-glow {
             box-shadow: 0 0 15px rgba(59, 130, 246, 0.3);
             border: 1px solid rgba(59, 130, 246, 0.5);
         }
 
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-track { background: #f1f1f1; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .modal-overlay {
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+        }
     </style>
 </head>
 <body class="text-slate-800">
@@ -58,18 +56,33 @@
                     <div class="bg-blue-600 p-2 rounded-lg">
                         <i class="fas fa-hand-holding-heart text-white"></i>
                     </div>
-                    <span class="text-xl font-bold text-slate-900 tracking-tight">TDMH <span class="text-blue-600">Homes</span></span>
+                    <span class="text-xl font-bold text-slate-900">TDMH <span class="text-blue-600">Homes</span></span>
                 </div>
+                
                 <div class="flex items-center gap-4">
-                    <button onclick="openAIAssistant()" class="hidden md:flex items-center gap-2 bg-blue-50 text-blue-700 px-4 py-2 rounded-full text-sm font-semibold hover:bg-blue-100 transition-all border border-blue-200 ai-glow">
-                        <span>✨ Support Assistant</span>
-                    </button>
-                    <button onclick="toggleModal('adminAuthModal')" class="text-xs font-bold text-slate-400 hover:text-blue-600 transition-colors uppercase tracking-widest">
+                    <!-- Date Filter -->
+                    <div class="flex items-center gap-2 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                        <select id="monthFilter" onchange="updateCalendar()" class="bg-transparent text-sm font-bold px-2 py-1 outline-none">
+                            <option value="0">January</option>
+                            <option value="1">February</option>
+                            <option value="2">March</option>
+                            <option value="3">April</option>
+                            <option value="4">May</option>
+                            <option value="5">June</option>
+                            <option value="6">July</option>
+                            <option value="7">August</option>
+                            <option value="8">September</option>
+                            <option value="9">October</option>
+                            <option value="10">November</option>
+                            <option value="11">December</option>
+                        </select>
+                        <input type="number" id="yearFilter" onchange="updateCalendar()" class="bg-transparent text-sm font-bold w-20 px-2 py-1 outline-none border-l border-slate-300" value="2026">
+                    </div>
+
+                    <button onclick="toggleModal('adminAuthModal')" class="text-xs font-bold text-slate-400 hover:text-blue-600 uppercase tracking-widest">
                         Staff Login
                     </button>
-                    <div class="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-bold border border-blue-200">
-                        JD
-                    </div>
+                    <div class="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-bold border border-blue-200">JD</div>
                 </div>
             </div>
         </div>
@@ -77,272 +90,173 @@
 
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         
-        <!-- Admin Dashboard (Initially Hidden) -->
-        <section id="adminDashboard" class="hidden mb-12 animate-in slide-in-from-top duration-500">
+        <!-- Admin Dashboard (Locked) -->
+        <section id="adminDashboard" class="hidden mb-12">
             <div class="bg-slate-900 rounded-2xl p-6 text-white shadow-2xl">
                 <div class="flex justify-between items-center mb-6">
                     <h2 class="text-xl font-bold flex items-center gap-2">
-                        <i class="fas fa-user-shield text-blue-400"></i> Clinic Admin Panel
+                        <i class="fas fa-user-shield text-blue-400"></i> Staff Dashboard
                     </h2>
-                    <button onclick="logoutAdmin()" class="bg-red-500/20 text-red-400 px-4 py-1 rounded-lg text-sm font-bold border border-red-500/30 hover:bg-red-500/40 transition-all">Logout</button>
+                    <button onclick="logoutAdmin()" class="bg-red-500/20 text-red-400 px-4 py-1 rounded-lg text-xs font-bold border border-red-500/30">Logout</button>
                 </div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div class="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
-                        <h3 class="text-sm font-bold text-slate-400 uppercase mb-4">Pending Patient Requests</h3>
-                        <div id="pendingList" class="space-y-3">
-                            <!-- Placeholder Request -->
-                            <div id="request_1" class="flex justify-between items-center bg-slate-800 p-3 rounded-lg border border-slate-700">
-                                <div>
-                                    <p class="font-bold text-sm">John Doe - ARV Refill</p>
-                                    <p class="text-[11px] text-slate-400">Oct 25, 2023 | Afternoon</p>
-                                </div>
-                                <button onclick="approveRequest('request_1')" class="bg-green-600 hover:bg-green-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors">Approve</button>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
-                        <h3 class="text-sm font-bold text-slate-400 uppercase mb-4">Quick Stats</h3>
-                        <div class="grid grid-cols-2 gap-4">
-                            <div class="p-3 bg-slate-800 rounded-lg">
-                                <p class="text-2xl font-bold">12</p>
-                                <p class="text-[10px] text-slate-400 uppercase">Refills Today</p>
-                            </div>
-                            <div class="p-3 bg-slate-800 rounded-lg">
-                                <p class="text-2xl font-bold">4</p>
-                                <p class="text-[10px] text-slate-400 uppercase">Labs Scheduled</p>
-                            </div>
-                        </div>
-                    </div>
+                <div id="pendingList" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <!-- Dynamic Requests Appear Here -->
                 </div>
             </div>
         </section>
 
-        <!-- Confidentiality Header -->
-        <div class="bg-blue-50 border border-blue-100 rounded-xl p-4 mb-8 flex items-start gap-4">
-            <i class="fas fa-shield-halved text-blue-600 mt-1"></i>
-            <div>
-                <h2 class="font-semibold text-blue-900">Confidential Care Portal</h2>
-                <p class="text-sm text-blue-700">Your information is protected. Always logout after use in public areas.</p>
-            </div>
-        </div>
-
         <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
-            
-            <!-- Sidebar Stats & Quick Actions -->
+            <!-- Sidebar -->
             <div class="lg:col-span-1 space-y-6">
                 <div class="bg-white p-6 rounded-2xl shadow-sm border">
-                    <h3 class="font-bold text-lg mb-4">Patient Summary</h3>
+                    <h3 class="font-bold text-lg mb-4">Current Status</h3>
                     <div class="space-y-4">
-                        <div class="p-3 bg-slate-50 rounded-lg">
-                            <div class="flex justify-between items-center">
-                                <span class="text-xs font-medium text-slate-500 uppercase">Last CD4</span>
-                                <span class="font-bold text-slate-700">450 cells/mm³</span>
-                            </div>
-                            <div class="text-[10px] text-slate-400 mt-1">Tested: Oct 05, 2023</div>
+                        <div class="p-3 bg-blue-50 border border-blue-100 rounded-lg">
+                            <span class="text-[10px] font-bold text-blue-600 uppercase">Next Refill Date</span>
+                            <p class="text-lg font-bold text-slate-800" id="statusNextRefill">March 25, 2026</p>
                         </div>
-
                         <div class="p-3 bg-slate-50 rounded-lg">
-                            <div class="flex justify-between items-center">
-                                <span class="text-xs font-medium text-slate-500 uppercase">Viral Load</span>
-                                <span class="font-bold text-green-600">Undetectable</span>
-                            </div>
-                            <div class="text-[10px] text-slate-400 mt-1">Tested: Oct 05, 2023</div>
-                        </div>
-
-                        <div class="p-3 bg-slate-50 rounded-lg">
-                            <div class="flex justify-between items-center">
-                                <span class="text-xs font-medium text-slate-500 uppercase text-blue-600">Next ARV Refill</span>
-                                <span class="font-bold text-blue-700">Nov 05, 2023</span>
-                            </div>
-                            <div class="flex justify-between items-center mt-1">
-                                <span class="text-[10px] text-slate-400 italic">Last: Oct 05, 2023</span>
-                                <span class="text-[10px] font-bold text-blue-500">In 12 Days</span>
-                            </div>
+                            <span class="text-[10px] font-bold text-slate-500 uppercase">Last CD4 Count</span>
+                            <p class="font-bold text-slate-700">450 cells/mm³</p>
+                            <p class="text-[9px] text-slate-400 italic">Updated: Dec 12, 2025</p>
                         </div>
                     </div>
                     
-                    <!-- AI Insight Block -->
-                    <div class="mt-6 p-4 bg-indigo-50 rounded-xl border border-indigo-100 relative overflow-hidden">
-                        <div class="flex items-center gap-2 mb-2">
-                            <span class="text-xs font-bold text-indigo-600 uppercase">✨ Care Insight</span>
-                        </div>
-                        <p id="aiInsight" class="text-xs text-indigo-800 leading-relaxed italic">Analyzing your recent health data...</p>
+                    <div class="mt-6 p-4 bg-indigo-50 rounded-xl border border-indigo-100">
+                        <span class="text-[10px] font-bold text-indigo-600 uppercase">✨ Care Insight</span>
+                        <p id="aiInsight" class="text-xs text-indigo-800 leading-relaxed mt-1 italic">Fetching your personalized health insight...</p>
                     </div>
                 </div>
 
-                <button onclick="toggleModal('requestModal')" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl shadow-lg shadow-blue-200 transition-all flex items-center justify-center gap-2">
-                    <i class="fas fa-calendar-plus"></i>
-                    Request Appointment
+                <button onclick="toggleModal('requestModal')" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2">
+                    <i class="fas fa-calendar-plus"></i> Request Appointment
                 </button>
-
-                <div class="bg-white p-6 rounded-2xl shadow-sm border">
-                    <h4 class="font-semibold mb-3">Legend</h4>
-                    <div class="space-y-2 text-sm">
-                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-green-500"></span> ARV Refill</div>
-                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-blue-500"></span> Lab (VL/CD4)</div>
-                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-amber-500"></span> Doctor Clinic</div>
-                    </div>
-                </div>
             </div>
 
-            <!-- Main Calendar Section -->
+            <!-- Calendar -->
             <div class="lg:col-span-3">
                 <div class="bg-white rounded-2xl shadow-sm border overflow-hidden">
-                    <div class="p-6 border-b flex justify-between items-center bg-white">
-                        <div class="flex items-center gap-4">
-                            <h2 class="text-2xl font-bold text-slate-800" id="currentMonth">October 2023</h2>
-                        </div>
-                    </div>
-
-                    <!-- Calendar Header -->
                     <div class="calendar-grid bg-slate-50 border-b">
-                        <div class="py-3 text-center text-xs font-bold text-slate-400 uppercase tracking-wider">Sun</div>
-                        <div class="py-3 text-center text-xs font-bold text-slate-400 uppercase tracking-wider">Mon</div>
-                        <div class="py-3 text-center text-xs font-bold text-slate-400 uppercase tracking-wider">Tue</div>
-                        <div class="py-3 text-center text-xs font-bold text-slate-400 uppercase tracking-wider">Wed</div>
-                        <div class="py-3 text-center text-xs font-bold text-slate-400 uppercase tracking-wider">Thu</div>
-                        <div class="py-3 text-center text-xs font-bold text-slate-400 uppercase tracking-wider">Fri</div>
-                        <div class="py-3 text-center text-xs font-bold text-slate-400 uppercase tracking-wider">Sat</div>
+                        <div class="py-3 text-center text-xs font-bold text-slate-400 uppercase tracking-widest">Sun</div>
+                        <div class="py-3 text-center text-xs font-bold text-slate-400 uppercase tracking-widest">Mon</div>
+                        <div class="py-3 text-center text-xs font-bold text-slate-400 uppercase tracking-widest">Tue</div>
+                        <div class="py-3 text-center text-xs font-bold text-slate-400 uppercase tracking-widest">Wed</div>
+                        <div class="py-3 text-center text-xs font-bold text-slate-400 uppercase tracking-widest">Thu</div>
+                        <div class="py-3 text-center text-xs font-bold text-slate-400 uppercase tracking-widest">Fri</div>
+                        <div class="py-3 text-center text-xs font-bold text-slate-400 uppercase tracking-widest">Sat</div>
                     </div>
-
-                    <!-- Calendar Body -->
-                    <div class="calendar-grid bg-white" id="calendarBody">
-                        <div class="calendar-day border-r border-b p-2 text-slate-300">1</div>
-                        <div class="calendar-day border-r border-b p-2">2</div>
-                        <div class="calendar-day border-r border-b p-2">3</div>
-                        <div class="calendar-day border-r border-b p-2">4</div>
-                        <div class="calendar-day border-r border-b p-2">
-                            <span class="text-sm font-medium">5</span>
-                            <div class="mt-1 p-1 text-[10px] rounded event-arv font-bold">Past Refill</div>
-                            <div class="mt-1 p-1 text-[10px] rounded event-lab font-bold">CD4/VL Done</div>
-                        </div>
-                        <div class="calendar-day border-r border-b p-2">6</div>
-                        <div class="calendar-day border-r border-b p-2">7</div>
-                        <div class="calendar-day border-r border-b p-2 text-slate-300">...</div>
-                        <div class="calendar-day border-r border-b p-2 bg-blue-50">
-                            <span class="text-sm font-bold text-blue-600">22</span>
-                            <div class="text-[9px] text-blue-400">TODAY</div>
-                        </div>
-                        <div class="calendar-day border-r border-b p-2">23</div>
-                        <div class="calendar-day border-r border-b p-2">24</div>
-                        <div id="calendar_day_25" class="calendar-day border-r border-b p-2">
-                            <span class="text-sm font-medium">25</span>
-                            <div id="confirmed_status_25" class="hidden mt-1 p-1 text-[9px] bg-blue-600 text-white rounded font-bold flex items-center gap-1">
-                                <i class="fas fa-check-circle"></i> Confirmed
-                            </div>
-                        </div>
-                        <div class="calendar-day border-r border-b p-2">26</div>
-                        <div class="calendar-day border-r border-b p-2 text-slate-300">...</div>
+                    <div id="calendarBody" class="calendar-grid bg-white">
+                        <!-- JS renders days here -->
                     </div>
                 </div>
             </div>
         </div>
     </main>
 
-    <!-- Appointment Request Modal -->
+    <!-- Modals -->
     <div id="requestModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
         <div class="modal-overlay absolute inset-0" onclick="toggleModal('requestModal')"></div>
         <div class="bg-white rounded-2xl shadow-2xl relative z-10 w-full max-w-lg overflow-hidden">
             <div class="p-6 border-b flex justify-between items-center">
-                <h3 class="text-xl font-bold">Request Appointment</h3>
-                <button onclick="toggleModal('requestModal')" class="text-slate-400 hover:text-slate-600">
-                    <i class="fas fa-times text-xl"></i>
-                </button>
+                <h3 class="text-xl font-bold">New Schedule Request</h3>
+                <button onclick="toggleModal('requestModal')"><i class="fas fa-times text-slate-400"></i></button>
             </div>
             <form id="appointmentForm" class="p-6 space-y-4">
-                <div>
-                    <label class="block text-sm font-semibold mb-1 text-slate-700">Type of Service</label>
-                    <select id="serviceType" class="w-full border rounded-xl px-4 py-2.5 bg-slate-50 focus:ring-2 focus:ring-blue-500 outline-none">
-                        <option value="arv">ARV Refill Only</option>
-                        <option value="lab">Laboratory (Viral Load/CD4)</option>
-                        <option value="doctor">Consultation with Doctor</option>
-                    </select>
-                </div>
                 <div class="grid grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-sm font-semibold mb-1 text-slate-700">Preferred Date</label>
-                        <input type="date" id="prefDate" value="2023-10-25" class="w-full border rounded-xl px-4 py-2.5 bg-slate-50 focus:ring-2 focus:ring-blue-500 outline-none">
+                        <label class="block text-xs font-bold mb-1 text-slate-500 uppercase">Service</label>
+                        <select id="serviceType" class="w-full border rounded-xl px-3 py-2 bg-slate-50 outline-none">
+                            <option value="ARV Refill">ARV Refill</option>
+                            <option value="CD4/VL Lab">Lab (CD4/Viral Load)</option>
+                            <option value="Consultation">Doctor Visit</option>
+                        </select>
                     </div>
                     <div>
-                        <label class="block text-sm font-semibold mb-1 text-slate-700">Preferred Time</label>
-                        <select id="prefTime" class="w-full border rounded-xl px-4 py-2.5 bg-slate-50 focus:ring-2 focus:ring-blue-500 outline-none">
-                            <option value="Morning">Morning (8 AM - 12 PM)</option>
-                            <option value="Afternoon">Afternoon (1 PM - 4 PM)</option>
+                        <label class="block text-xs font-bold mb-1 text-slate-500 uppercase">Preferred Time</label>
+                        <select id="prefTime" class="w-full border rounded-xl px-3 py-2 bg-slate-50 outline-none">
+                            <option value="08:00 AM">08:00 AM - 10:00 AM</option>
+                            <option value="10:00 AM">10:00 AM - 12:00 PM</option>
+                            <option value="01:00 PM">01:00 PM - 03:00 PM</option>
+                            <option value="03:00 PM">03:00 PM - 05:00 PM</option>
                         </select>
                     </div>
                 </div>
-                <button type="button" onclick="getAISuggestion()" class="w-full bg-indigo-50 text-indigo-600 rounded-xl py-2 text-xs font-bold border border-indigo-200 hover:bg-indigo-100 transition-colors">
-                    ✨ Smart Suggest: Date & Time Optimizer
-                </button>
-                <div class="flex gap-3 pt-2">
-                    <button type="button" onclick="toggleModal('requestModal')" class="flex-1 px-4 py-3 border border-slate-200 rounded-xl font-semibold">Cancel</button>
-                    <button type="submit" class="flex-1 px-4 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 shadow-lg shadow-blue-100">Submit Request</button>
+                <div>
+                    <label class="block text-xs font-bold mb-1 text-slate-500 uppercase">Date</label>
+                    <input type="date" id="prefDate" class="w-full border rounded-xl px-3 py-2 bg-slate-50 outline-none" required>
+                </div>
+                <div class="flex gap-3 pt-4">
+                    <button type="button" onclick="toggleModal('requestModal')" class="flex-1 py-3 text-slate-500 font-bold">Discard</button>
+                    <button type="submit" class="flex-1 py-3 bg-blue-600 text-white rounded-xl font-bold">Send Request</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- Admin Authentication Modal -->
+    <!-- Auth Modal -->
     <div id="adminAuthModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4">
         <div class="modal-overlay absolute inset-0" onclick="toggleModal('adminAuthModal')"></div>
         <div class="bg-white rounded-2xl shadow-2xl relative z-10 w-full max-w-sm p-8 text-center">
-            <div class="bg-slate-100 h-16 w-16 rounded-full flex items-center justify-center mx-auto mb-4">
-                <i class="fas fa-lock text-slate-400 text-2xl"></i>
-            </div>
-            <h3 class="text-xl font-bold mb-2 text-slate-900">Staff Access Required</h3>
-            <p class="text-sm text-slate-500 mb-6">Enter the administrative password to view and approve schedules.</p>
-            <input type="password" id="adminPassword" placeholder="Enter password" class="w-full border rounded-xl px-4 py-3 bg-slate-50 mb-4 focus:ring-2 focus:ring-blue-500 outline-none text-center">
-            <button onclick="loginAdmin()" class="w-full py-3 bg-slate-900 text-white rounded-xl font-bold hover:bg-slate-800 transition-all">Unlock Dashboard</button>
-        </div>
-    </div>
-
-    <!-- AI Support Assistant Modal -->
-    <div id="aiModal" class="hidden fixed inset-0 z-[70] flex items-center justify-center p-4">
-        <div class="modal-overlay absolute inset-0" onclick="closeAIAssistant()"></div>
-        <div class="bg-white rounded-2xl shadow-2xl relative z-10 w-full max-w-md h-[600px] flex flex-col overflow-hidden">
-            <div class="p-4 bg-blue-600 text-white flex justify-between items-center">
-                <div class="flex items-center gap-2"><i class="fas fa-robot"></i> <span class="font-bold">✨ Care Companion</span></div>
-                <button onclick="closeAIAssistant()"><i class="fas fa-times"></i></button>
-            </div>
-            <div id="chatContainer" class="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50">
-                <div class="bg-white p-3 rounded-2xl shadow-sm max-w-[85%] text-sm">Hello! I'm your ✨ Care Companion. How can I help you today?</div>
-            </div>
-            <div class="p-4 border-t bg-white flex gap-2">
-                <input type="text" id="aiInput" placeholder="Ask me something..." class="flex-1 border rounded-full px-4 py-2 outline-none text-sm">
-                <button onclick="sendMessage()" class="bg-blue-600 text-white h-10 w-10 rounded-full flex items-center justify-center"><i class="fas fa-paper-plane"></i></button>
-            </div>
+            <h3 class="text-xl font-bold mb-4">Staff Verification</h3>
+            <input type="password" id="adminPassword" placeholder="Enter PIN" class="w-full border rounded-xl px-4 py-3 bg-slate-50 mb-4 text-center outline-none focus:ring-2 focus:ring-blue-500">
+            <button onclick="loginAdmin()" class="w-full py-3 bg-slate-900 text-white rounded-xl font-bold">Unlock</button>
         </div>
     </div>
 
     <script>
         const apiKey = ""; 
+        let currentRequests = [];
 
-        async function callGemini(prompt, systemPrompt = "") {
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
-            const payload = {
-                contents: [{ parts: [{ text: prompt }] }],
-                systemInstruction: { parts: [{ text: systemPrompt }] }
-            };
-            try {
-                const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-                const data = await response.json();
-                return data.candidates?.[0]?.content?.parts?.[0]?.text;
-            } catch (e) { return "Connection error."; }
+        function updateCalendar() {
+            const month = parseInt(document.getElementById('monthFilter').value);
+            const year = parseInt(document.getElementById('yearFilter').value);
+            const calendarBody = document.getElementById('calendarBody');
+            calendarBody.innerHTML = '';
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const today = new Date();
+
+            // Padding for first week
+            for (let i = 0; i < firstDay; i++) {
+                const div = document.createElement('div');
+                div.className = "calendar-day bg-slate-50/50";
+                calendarBody.appendChild(div);
+            }
+
+            // Actual days
+            for (let day = 1; day <= daysInMonth; day++) {
+                const div = document.createElement('div');
+                const dateKey = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                
+                const isToday = today.getFullYear() === year && today.getMonth() === month && today.getDate() === day;
+                
+                div.className = `calendar-day p-3 ${isToday ? 'bg-blue-50/50' : ''}`;
+                div.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <span class="text-sm font-bold ${isToday ? 'text-blue-600' : 'text-slate-500'}">${day}</span>
+                        ${isToday ? '<span class="text-[8px] bg-blue-600 text-white px-1 rounded">TODAY</span>' : ''}
+                    </div>
+                    <div id="events-${dateKey}" class="mt-2 space-y-1"></div>
+                `;
+                calendarBody.appendChild(div);
+
+                // Render approved requests
+                renderEventsForDate(dateKey);
+            }
         }
 
-        async function loadAIInsight() {
-            const insightEl = document.getElementById('aiInsight');
-            const patientData = "Last CD4: Oct 05, Status: Undetectable, Next Refill: Nov 05";
-            const tip = await callGemini(`Patient data: ${patientData}`, "Give a 1-sentence supportive health tip for an HIV patient.");
-            insightEl.innerText = tip;
-        }
-
-        async function getAISuggestion() {
-            const btn = event.target;
-            btn.innerText = "✨ Optimizing...";
-            const suggestion = await callGemini("Suggest a best time for an ARV refill given a busy schedule.", "Be brief and encouraging.");
-            alert(`✨ AI Suggestion: ${suggestion}`);
-            btn.innerText = "✨ Smart Suggest: Date & Time Optimizer";
+        function renderEventsForDate(dateKey) {
+            const container = document.getElementById(`events-${dateKey}`);
+            if (!container) return;
+            
+            const approved = currentRequests.filter(r => r.date === dateKey && r.status === 'Approved');
+            approved.forEach(req => {
+                const ev = document.createElement('div');
+                ev.className = "text-[9px] p-1 event-confirmed font-bold truncate";
+                ev.innerHTML = `<i class="fas fa-check"></i> ${req.time} ${req.type}`;
+                container.appendChild(ev);
+            });
         }
 
         function loginAdmin() {
@@ -352,53 +266,86 @@
                 toggleModal('adminAuthModal');
                 document.getElementById('adminPassword').value = "";
             } else {
-                alert("Incorrect Password. Access Denied.");
+                alert("Unauthorized");
             }
         }
 
-        function logoutAdmin() {
-            document.getElementById('adminDashboard').classList.add('hidden');
-        }
-
-        function approveRequest(requestId) {
-            const req = document.getElementById(requestId);
-            req.innerHTML = `<p class="text-xs text-green-400 font-bold italic">Request Approved & Confirmed ✅</p>`;
-            setTimeout(() => req.remove(), 2000);
-            
-            // Show on calendar
-            document.getElementById('confirmed_status_25').classList.remove('hidden');
-        }
+        function logoutAdmin() { document.getElementById('adminDashboard').classList.add('hidden'); }
 
         document.getElementById('appointmentForm').addEventListener('submit', function(e) {
             e.preventDefault();
-            const date = document.getElementById('prefDate').value;
-            const time = document.getElementById('prefTime').value;
-            const type = document.getElementById('serviceType').options[document.getElementById('serviceType').selectedIndex].text;
-            
-            // Add to admin list mock
-            const pendingList = document.getElementById('pendingList');
-            const id = "req_" + Date.now();
-            const newReq = document.createElement('div');
-            newReq.id = id;
-            newReq.className = "flex justify-between items-center bg-slate-800 p-3 rounded-lg border border-slate-700 animate-in fade-in slide-in-from-left";
-            newReq.innerHTML = `
-                <div>
-                    <p class="font-bold text-sm">JD - ${type}</p>
-                    <p class="text-[11px] text-slate-400">${date} | ${time}</p>
-                </div>
-                <button onclick="approveRequest('${id}')" class="bg-green-600 hover:bg-green-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors">Approve</button>
-            `;
-            pendingList.appendChild(newReq);
-            
-            alert("Request sent for approval. Please check back later.");
+            const newReq = {
+                id: Date.now(),
+                type: document.getElementById('serviceType').value,
+                time: document.getElementById('prefTime').value,
+                date: document.getElementById('prefDate').value,
+                status: 'Pending'
+            };
+            currentRequests.push(newReq);
+            updateAdminPanel();
+            alert("Request sent to clinic staff.");
             toggleModal('requestModal');
         });
 
-        function toggleModal(id) { document.getElementById(id).classList.toggle('hidden'); }
-        function openAIAssistant() { toggleModal('aiModal'); }
-        function closeAIAssistant() { toggleModal('aiModal'); }
+        function updateAdminPanel() {
+            const list = document.getElementById('pendingList');
+            list.innerHTML = '';
+            
+            const pending = currentRequests.filter(r => r.status === 'Pending');
+            if (pending.length === 0) {
+                list.innerHTML = '<p class="text-slate-500 text-sm italic">No pending requests</p>';
+                return;
+            }
 
-        window.onload = () => { loadAIInsight(); };
+            pending.forEach(req => {
+                const div = document.createElement('div');
+                div.className = "bg-slate-800 p-4 rounded-xl border border-slate-700 flex flex-col justify-between";
+                div.innerHTML = `
+                    <div>
+                        <p class="text-xs font-bold text-blue-400 mb-1">${req.type}</p>
+                        <p class="text-sm font-bold">${req.date}</p>
+                        <p class="text-xs text-slate-400">${req.time}</p>
+                    </div>
+                    <button onclick="approveRequest(${req.id})" class="mt-4 w-full py-2 bg-green-600 rounded-lg text-xs font-bold hover:bg-green-500">Approve</button>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        function approveRequest(id) {
+            const req = currentRequests.find(r => r.id === id);
+            if (req) {
+                req.status = 'Approved';
+                updateAdminPanel();
+                updateCalendar();
+            }
+        }
+
+        async function loadAIInsight() {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            const prompt = "Current date is March 17, 2026. Patient's next refill is March 25. Provide a 1-sentence supportive health tip.";
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                });
+                const data = await response.json();
+                document.getElementById('aiInsight').innerText = data.candidates[0].content.parts[0].text;
+            } catch (e) {
+                document.getElementById('aiInsight').innerText = "Keep up with your healthy routine! Your next refill is approaching soon.";
+            }
+        }
+
+        function toggleModal(id) { document.getElementById(id).classList.toggle('hidden'); }
+
+        window.onload = () => {
+            const now = new Date();
+            document.getElementById('monthFilter').value = now.getMonth();
+            document.getElementById('yearFilter').value = now.getFullYear();
+            updateCalendar();
+            loadAIInsight();
+        };
     </script>
 </body>
 </html>
