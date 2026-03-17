@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TDMH Homes | Patient Care Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+        }
+
+        .calendar-day {
+            min-height: 100px;
+            transition: all 0.2s;
+        }
+
+        .calendar-day:hover {
+            background-color: #f1f5f9;
+        }
+
+        .event-arv { background-color: #dcfce7; border-left: 4px solid #16a34a; color: #166534; }
+        .event-lab { background-color: #e0f2fe; border-left: 4px solid #0284c7; color: #075985; }
+        .event-doc { background-color: #fef3c7; border-left: 4px solid #d97706; color: #92400e; }
+
+        .modal-overlay {
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+        }
+
+        .ai-glow {
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.3);
+            border: 1px solid rgba(59, 130, 246, 0.5);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <!-- Navigation -->
+    <nav class="bg-white border-b sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center gap-2">
+                    <div class="bg-blue-600 p-2 rounded-lg">
+                        <i class="fas fa-hand-holding-heart text-white"></i>
+                    </div>
+                    <span class="text-xl font-bold text-slate-900 tracking-tight">TDMH <span class="text-blue-600">Homes</span></span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <button onclick="openAIAssistant()" class="flex items-center gap-2 bg-blue-50 text-blue-700 px-4 py-2 rounded-full text-sm font-semibold hover:bg-blue-100 transition-all border border-blue-200 ai-glow">
+                        <span>✨ Support Assistant</span>
+                    </button>
+                    <div class="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-bold border border-blue-200">
+                        JD
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Confidentiality Header -->
+        <div class="bg-blue-50 border border-blue-100 rounded-xl p-4 mb-8 flex items-start gap-4">
+            <i class="fas fa-shield-halved text-blue-600 mt-1"></i>
+            <div>
+                <h2 class="font-semibold text-blue-900">Confidential Care Portal</h2>
+                <p class="text-sm text-blue-700">Your information is protected. Always logout after use in public areas.</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+            
+            <!-- Sidebar Stats & Quick Actions -->
+            <div class="lg:col-span-1 space-y-6">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border">
+                    <h3 class="font-bold text-lg mb-4">Patient Summary</h3>
+                    <div class="space-y-4">
+                        <!-- Lab Data -->
+                        <div class="p-3 bg-slate-50 rounded-lg">
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-medium text-slate-500 uppercase">Last CD4</span>
+                                <span class="font-bold text-slate-700">450 cells/mm³</span>
+                            </div>
+                            <div class="text-[10px] text-slate-400 mt-1">Tested: Oct 05, 2023</div>
+                        </div>
+
+                        <div class="p-3 bg-slate-50 rounded-lg">
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-medium text-slate-500 uppercase">Viral Load</span>
+                                <span class="font-bold text-green-600">Undetectable</span>
+                            </div>
+                            <div class="text-[10px] text-slate-400 mt-1">Tested: Oct 05, 2023</div>
+                        </div>
+
+                        <!-- ARV Data -->
+                        <div class="p-3 bg-slate-50 rounded-lg">
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-medium text-slate-500 uppercase text-blue-600">Next ARV Refill</span>
+                                <span class="font-bold text-blue-700">Nov 05, 2023</span>
+                            </div>
+                            <div class="flex justify-between items-center mt-1">
+                                <span class="text-[10px] text-slate-400 italic">Last: Oct 05, 2023</span>
+                                <span class="text-[10px] font-bold text-blue-500">In 12 Days</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- AI Insight Block -->
+                    <div class="mt-6 p-4 bg-indigo-50 rounded-xl border border-indigo-100 relative overflow-hidden">
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="text-xs font-bold text-indigo-600 uppercase">✨ Care Insight</span>
+                        </div>
+                        <p id="aiInsight" class="text-xs text-indigo-800 leading-relaxed italic">Analyzing your recent health data...</p>
+                    </div>
+                </div>
+
+                <button onclick="toggleModal('requestModal')" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl shadow-lg shadow-blue-200 transition-all flex items-center justify-center gap-2">
+                    <i class="fas fa-calendar-plus"></i>
+                    Request Appointment
+                </button>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border">
+                    <h4 class="font-semibold mb-3">Legend</h4>
+                    <div class="space-y-2 text-sm">
+                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-green-500"></span> ARV Refill</div>
+                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-blue-500"></span> Lab (VL/CD4)</div>
+                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-amber-500"></span> Doctor Clinic</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Calendar Section -->
+            <div class="lg:col-span-3">
+                <div class="bg-white rounded-2xl shadow-sm border overflow-hidden">
+                    <div class="p-6 border-b flex justify-between items-center bg-white">
+                        <div class="flex items-center gap-4">
+                            <h2 class="text-2xl font-bold text-slate-800" id="currentMonth">October 2023</h2>
+                            <div class="flex gap-1">
+                                <button class="p-2 hover:bg-slate-100 rounded-lg"><i class="fas fa-chevron-left"></i></button>
+                                <button class="p-2 hover:bg-slate-100 rounded-lg"><i class="fas fa-chevron-right"></i></button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Calendar Header -->
+                    <div class="calendar-grid bg-slate-50 border-b">
+                        <div class="py-3 text-center text-xs font-bold text-slate-400 uppercase tracking-wider">Sun</div>
+                        <div class="py-3 text-center text-xs font-bold text-slate-400 uppercase tracking-wider">Mon</div>
+                        <div class="py-3 text-center text-xs font-bold text-slate-400 uppercase tracking-wider">Tue</div>
+                        <div class="py-3 text-center text-xs font-bold text-slate-400 uppercase tracking-wider">Wed</div>
+                        <div class="py-3 text-center text-xs font-bold text-slate-400 uppercase tracking-wider">Thu</div>
+                        <div class="py-3 text-center text-xs font-bold text-slate-400 uppercase tracking-wider">Fri</div>
+                        <div class="py-3 text-center text-xs font-bold text-slate-400 uppercase tracking-wider">Sat</div>
+                    </div>
+
+                    <!-- Calendar Body -->
+                    <div class="calendar-grid bg-white" id="calendarBody">
+                        <div class="calendar-day border-r border-b p-2 text-slate-300">1</div>
+                        <div class="calendar-day border-r border-b p-2">2</div>
+                        <div class="calendar-day border-r border-b p-2">3</div>
+                        <div class="calendar-day border-r border-b p-2">4</div>
+                        <div class="calendar-day border-r border-b p-2">
+                            <span class="text-sm font-medium">5</span>
+                            <div class="mt-1 p-1 text-[10px] rounded event-arv font-bold">Past Refill</div>
+                            <div class="mt-1 p-1 text-[10px] rounded event-lab font-bold">CD4/VL Done</div>
+                        </div>
+                        <div class="calendar-day border-r border-b p-2">6</div>
+                        <div class="calendar-day border-r border-b p-2">7</div>
+                        <div class="calendar-day border-r border-b p-2 text-slate-300">...</div>
+                        <div class="calendar-day border-r border-b p-2">17</div>
+                        <div class="calendar-day border-r border-b p-2">18</div>
+                        <div class="calendar-day border-r border-b p-2">19</div>
+                        <div class="calendar-day border-r border-b p-2">20</div>
+                        <div class="calendar-day border-r border-b p-2">21</div>
+                        <div class="calendar-day border-r border-b p-2 bg-blue-50">
+                            <span class="text-sm font-bold text-blue-600">22</span>
+                            <div class="text-[9px] text-blue-400">TODAY</div>
+                        </div>
+                        <div class="calendar-day border-r border-b p-2">23</div>
+                        <div class="calendar-day border-r border-b p-2">24</div>
+                        <div class="calendar-day border-r border-b p-2">25</div>
+                        <div class="calendar-day border-r border-b p-2">26</div>
+                        <div class="calendar-day border-r border-b p-2">27</div>
+                        <div class="calendar-day border-r border-b p-2">28</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Appointment Request Modal -->
+    <div id="requestModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
+        <div class="modal-overlay absolute inset-0" onclick="toggleModal('requestModal')"></div>
+        <div class="bg-white rounded-2xl shadow-2xl relative z-10 w-full max-w-lg overflow-hidden">
+            <div class="p-6 border-b flex justify-between items-center">
+                <h3 class="text-xl font-bold">Request Appointment</h3>
+                <button onclick="toggleModal('requestModal')" class="text-slate-400 hover:text-slate-600">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <form id="appointmentForm" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-semibold mb-1 text-slate-700">Type of Service</label>
+                    <select id="serviceType" class="w-full border rounded-xl px-4 py-2.5 bg-slate-50 focus:ring-2 focus:ring-blue-500 outline-none">
+                        <option value="arv">ARV Refill Only</option>
+                        <option value="lab">Laboratory (Viral Load/CD4)</option>
+                        <option value="doctor">Consultation with Doctor</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold mb-1 text-slate-700">Preferred Date</label>
+                        <input type="date" id="prefDate" class="w-full border rounded-xl px-4 py-2.5 bg-slate-50 focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <div class="flex flex-col">
+                        <label class="block text-sm font-semibold mb-1 text-slate-700">Suggestion</label>
+                        <button type="button" onclick="getAISuggestion()" class="h-full bg-indigo-50 text-indigo-600 rounded-xl text-xs font-bold border border-indigo-200 hover:bg-indigo-100 transition-colors">
+                            ✨ Suggest Best Time
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-1 text-slate-700">Confidential Note</label>
+                    <textarea id="confNote" placeholder="Share any concerns..." class="w-full border rounded-xl px-4 py-2.5 bg-slate-50 focus:ring-2 focus:ring-blue-500 outline-none" rows="2"></textarea>
+                </div>
+                <div class="flex gap-3 pt-2">
+                    <button type="button" onclick="toggleModal('requestModal')" class="flex-1 px-4 py-3 border border-slate-200 rounded-xl font-semibold">Cancel</button>
+                    <button type="submit" class="flex-1 px-4 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 shadow-lg shadow-blue-100">Submit Request</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- AI Support Assistant Modal -->
+    <div id="aiModal" class="hidden fixed inset-0 z-[70] flex items-center justify-center p-4">
+        <div class="modal-overlay absolute inset-0" onclick="closeAIAssistant()"></div>
+        <div class="bg-white rounded-2xl shadow-2xl relative z-10 w-full max-w-md h-[600px] flex flex-col overflow-hidden">
+            <div class="p-4 bg-blue-600 text-white flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <i class="fas fa-robot"></i>
+                    <span class="font-bold">✨ Care Companion</span>
+                </div>
+                <button onclick="closeAIAssistant()"><i class="fas fa-times"></i></button>
+            </div>
+            
+            <div id="chatContainer" class="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50">
+                <div class="bg-white p-3 rounded-2xl shadow-sm max-w-[85%] text-sm">
+                    Hello! I'm your ✨ Care Companion. I can help explain your schedule, laboratory terms, or offer general adherence tips. How can I help you today?
+                </div>
+            </div>
+
+            <div class="p-4 border-t bg-white">
+                <div class="flex gap-2">
+                    <input type="text" id="aiInput" placeholder="Ask me something..." class="flex-1 border rounded-full px-4 py-2 outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+                    <button onclick="sendMessage()" class="bg-blue-600 text-white h-10 w-10 rounded-full flex items-center justify-center hover:bg-blue-700">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+                <p class="text-[10px] text-slate-400 mt-2 text-center">AI responses are for information only. Always consult your doctor.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const apiKey = ""; 
+
+        async function callGemini(prompt, systemPrompt = "") {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] }
+            };
+
+            for (let i = 0; i < 5; i++) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await response.json();
+                    return data.candidates?.[0]?.content?.parts?.[0]?.text;
+                } catch (e) {
+                    await new Promise(resolve => setTimeout(resolve, Math.pow(2, i) * 1000));
+                }
+            }
+            return "I'm having trouble connecting right now. Please try again later.";
+        }
+
+        async function loadAIInsight() {
+            const insightEl = document.getElementById('aiInsight');
+            const patientData = "Last CD4: Oct 05, Last ARV: Oct 05, Next Refill: Nov 05, Status: Undetectable";
+            const systemPrompt = "You are a supportive clinic assistant for TDMH Homes. Give a very short (1 sentence) tip based on the specific dates provided. Acknowledge that they are coming up for a refill soon.";
+            
+            const tip = await callGemini(`Patient data: ${patientData}`, systemPrompt);
+            insightEl.innerText = tip;
+        }
+
+        async function getAISuggestion() {
+            const service = document.getElementById('serviceType').value;
+            const btn = event.target;
+            const originalText = btn.innerText;
+            btn.innerText = "✨ Thinking...";
+            
+            const prompt = `Patient needs ${service}. Last refill was Oct 05, 2023. Next is Nov 05, 2023. Today is Oct 22. Suggest a single best date and brief reason why.`;
+            const suggestion = await callGemini(prompt, "You are a clinic scheduler. Keep it under 15 words.");
+            
+            alert(`✨ AI Suggestion: ${suggestion}`);
+            btn.innerText = originalText;
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('aiInput');
+            const container = document.getElementById('chatContainer');
+            const text = input.value.trim();
+            if (!text) return;
+
+            appendBubble(text, 'user');
+            input.value = '';
+
+            const systemPrompt = "You are the TDMH Homes Care Companion. Provide confidential, compassionate, and accurate information. Today is Oct 22, 2023. User's last lab was Oct 05.";
+            
+            const response = await callGemini(text, systemPrompt);
+            appendBubble(response, 'ai');
+        }
+
+        function appendBubble(content, type) {
+            const container = document.getElementById('chatContainer');
+            const div = document.createElement('div');
+            div.className = type === 'user' 
+                ? "bg-blue-600 text-white p-3 rounded-2xl shadow-sm max-w-[85%] text-sm self-end ml-auto" 
+                : "bg-white p-3 rounded-2xl shadow-sm max-w-[85%] text-sm";
+            div.innerText = content;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function toggleModal(id) {
+            document.getElementById(id).classList.toggle('hidden');
+        }
+
+        function openAIAssistant() { toggleModal('aiModal'); }
+        function closeAIAssistant() { toggleModal('aiModal'); }
+
+        window.onload = () => {
+            loadAIInsight();
+        };
+    </script>
+</body>
+</html>
